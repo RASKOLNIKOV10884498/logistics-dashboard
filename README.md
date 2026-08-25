@@ -1,3 +1,15 @@
+<img width="1423" height="807" alt="Screenshot 2026-08-25 at 6 35 38 AM" src="https://github.com/user-attachments/assets/eec112b6-3e45-47e3-a667-248672ee6482" />
+<img width="1282" height="775" alt="Screenshot 2026-08-25 at 6 35 28 AM" src="https://github.com/user-attachments/assets/c9528d07-98de-400f-8c54-4534eb54fc67" />
+<img width="1416" height="762" alt="newplot" src="https://github.com/user-attachments/assets/e6ef2b3c-842f-45b9-850e-1148b989ccb5" />
+<img width="1416" height="762" alt="newplot-2" src="https://github.com/user-attachments/assets/8d55e8aa-8e52-4f16-bc6a-a7b9f820c84d" />
+<img width="1416" height="762" alt="newplot-3" src="https://github.com/user-attachments/assets/31c34abf-e4ac-4971-8891-cabfecc6ba17" />
+<img width="641" height="450" alt="newplot-4" src="https://github.com/user-attachments/assets/3ce09580-344a-419d-9c77-4cc1db9e7c58" />
+<img width="1298" height="779" alt="Screenshot 2026-08-25 at 6 37 29 AM" src="https://github.com/user-attachments/assets/2b2a93e1-4cc1-4de7-8554-005bff06455d" />
+<img width="1407" height="437" alt="Screenshot 2026-08-25 at 6 37 08 AM" src="https://github.com/user-attachments/assets/6d800b21-093d-46a0-beff-4a5ed948e1ea" />
+
+
+
+
 # Logistics Shipment Tracking Dashboard
 
 ![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=Streamlit&logoColor=white)
