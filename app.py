@@ -1,24 +1,5 @@
-"""
-Freight Operations & Logistics Command Center
-================================================
-A real-time decision-support dashboard for freight/logistics operations.
-
-Stack used from your installed dependencies:
-    - streamlit                  -> UI framework
-    - pandas                     -> data wrangling
-    - plotly (express)           -> bar charts
-    - folium + streamlit-folium  -> interactive geo map
-    - geopy                      -> geocoding fallback for custom cities
-    - duckdb                     -> lightweight persistent storage (local file, no server needed)
-    - openpyxl                   -> Excel export
-    - python-dotenv              -> optional env config
-    - sqlalchemy + psycopg2      -> OPTIONAL Postgres backend (off by default, see PERSISTENCE_BACKEND)
-    - streamlit-authenticator    -> OPTIONAL login gate (off by default, see ENABLE_AUTH)
-
-Drop this file in as app.py (or paste the sections you need into your existing app).
-Run with:  streamlit run freight_command_center_app.py
-"""
-
+"""Explore generated freight records and book shipments in a local DuckDB database."""
+from pathlib import Path
 import os
 import io
 from datetime import datetime, timedelta
@@ -48,7 +29,7 @@ load_dotenv()
 # =============================================================================
 ENABLE_AUTH = False                 # set True once you configure streamlit-authenticator credentials below
 PERSISTENCE_BACKEND = "duckdb"      # "duckdb" (local file, zero-config) or "postgres" (needs .env credentials)
-DUCKDB_PATH = "freight_ops.duckdb"
+DUCKDB_PATH = str(Path(__file__).resolve().with_name("freight_ops.duckdb"))
 
 st.set_page_config(
     page_title="Freight Operations & Logistics Command Center",
@@ -76,7 +57,7 @@ if ENABLE_AUTH:
     authenticator = stauth.Authenticate(
         credentials,
         cookie_name="freight_ops_auth",
-        key=os.getenv("AUTH_COOKIE_KEY", "freight_ops_signing_key"),
+        key=os.environ["AUTH_COOKIE_KEY"],
         cookie_expiry_days=7,
     )
     authenticator.login()
@@ -211,7 +192,8 @@ seed_sample_data(con)
 # =============================================================================
 # SIDEBAR - GLOBAL FILTERS
 # =============================================================================
-st.sidebar.title("🚛 Command Center")
+st.sidebar.title("Freight operations")
+st.sidebar.caption("Local demo · generated shipments and saved bookings")
 page = st.sidebar.radio(
     "Navigate",
     ["📊 Executive Dashboard", "🌍 Geographic View", "🛫 Book New Shipment", "🎯 Problem Statement & Strategy"],
@@ -246,29 +228,14 @@ if not df.empty:
 if page == "🎯 Problem Statement & Strategy":
     st.title("🎯 Problem Statement & Strategy")
 
-    st.markdown("### Operational Challenges Addressed")
-    c1, c2 = st.columns(2)
-    with c1:
-        st.error("**Data Latency in Booking** — new shipments weren't visible to leadership until the next reporting cycle.")
-        st.error("**Carrier SLA Inefficiencies** — no consistent way to benchmark transit-time performance by carrier.")
-    with c2:
-        st.error("**Hidden Delivery Bottlenecks** — pending/delayed shipments buried in spreadsheets, not surfaced proactively.")
-        st.error("**Geographic Blind Spots** — no spatial view of where freight actually moves or where cost concentrates.")
+    st.subheader("Questions for the weekly review")
+    st.markdown("""
+    - Which carriers have the most delayed shipments? Check their shipment counts before comparing rates.
+    - Does a costly route also have a longer distance or a heavier load?
+    - Which pending shipments need a status check?
+    """)
+    st.info("These generated records demonstrate a workflow. Savings and service improvements have not been measured.")
 
-    st.markdown("### Defined Strategic KPIs")
-    k1, k2, k3 = st.columns(3)
-    k1.info("**Total Freight Spend ($)**\n\nTracks overall logistics cost exposure across all carriers and lanes.")
-    k2.info("**Average Transit Speed (Days)**\n\nMeasures fulfillment velocity against SLA targets.")
-    k3.info("**Cost Per Mile ($/mi)**\n\nNormalizes spend to catch overpriced lanes or carrier gouging.")
-
-    st.markdown("### Business Value Delivered")
-    st.success(
-        "- **Eliminated Reporting Latency** — simulate new routes and see budget/network impact instantly.\n"
-        "- **Carrier Spend Optimization** — unit-cost metrics expose price gouging and support contract renegotiation.\n"
-        "- **Enhanced SLA Compliance** — clear tracking of transit days and backlogs reduces delays."
-    )
-
-# =============================================================================
 # PAGE: EXECUTIVE DASHBOARD
 # =============================================================================
 elif page == "📊 Executive Dashboard":
@@ -302,7 +269,7 @@ elif page == "📊 Executive Dashboard":
                 spend_by_carrier, x="carrier", y="cost", color="carrier",
                 title="Total Spend by Carrier", labels={"cost": "Total Spend ($)", "carrier": "Carrier"},
             )
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
             with st.expander("📖 How to Read & Business Insight"):
                 st.write(
                     "Taller bars mean more of your budget is concentrated with that carrier. "
@@ -317,7 +284,7 @@ elif page == "📊 Executive Dashboard":
                 color_discrete_map=STATUS_COLORS, title="Shipment Volume by Status",
                 labels={"count": "Shipments", "status": "Status"},
             )
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
             with st.expander("📖 How to Read & Business Insight"):
                 st.write(
                     "A tall Pending or Delayed bar relative to Delivered/In Transit points to "
@@ -332,7 +299,7 @@ elif page == "📊 Executive Dashboard":
                 transit_by_carrier, x="carrier", y="transit_days", color="carrier",
                 title="Average Transit Days per Carrier", labels={"transit_days": "Avg Transit (Days)"},
             )
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
             with st.expander("📖 How to Read & Business Insight"):
                 st.write(
                     "Shorter bars = faster carriers. Compare against your contracted SLA target — "
@@ -347,7 +314,7 @@ elif page == "📊 Executive Dashboard":
                 load_by_hub, x="origin", y="payload_weight_tons", color="origin",
                 title="Outbound Freight Load per Warehouse Hub", labels={"payload_weight_tons": "Weight (Tons)"},
             )
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
             with st.expander("📖 How to Read & Business Insight"):
                 st.write(
                     "Tall bars flag hubs pushing the most volume. If one hub dominates, it's a "
@@ -358,7 +325,7 @@ elif page == "📊 Executive Dashboard":
         st.subheader("Recent Shipments")
         st.dataframe(
             df[["shipment_id", "origin", "destination", "carrier", "status", "cost", "transit_days"]].head(20),
-            use_container_width=True,
+            width="stretch",
         )
 
 # =============================================================================
@@ -370,7 +337,7 @@ elif page == "🌍 Geographic View":
     if df.empty:
         st.warning("No shipments match the current filters.")
     else:
-        m = folium.Map(location=[25, -30], zoom_start=2, tiles="cartodbpositron")
+        m = folium.Map(location=[25, -30], zoom_start=2, tiles="OpenStreetMap")
 
         # Origin hubs
         for hub, (lat, lon) in HUBS.items():
@@ -409,7 +376,7 @@ elif page == "🌍 Geographic View":
             avg_weight_tons=("payload_weight_tons", "mean"),
             shipments=("cost", "size"),
         ).round(2)
-        st.dataframe(regional, use_container_width=True)
+        st.dataframe(regional, width="stretch")
 
 # =============================================================================
 # PAGE: BOOK NEW SHIPMENT
@@ -438,7 +405,7 @@ elif page == "🛫 Book New Shipment":
         with c6:
             distance_override = st.number_input("Distance (miles, 0 = auto-calc)", min_value=0.0, value=0.0, step=10.0)
 
-        submitted = st.form_submit_button("📦 Log Shipment", use_container_width=True)
+        submitted = st.form_submit_button("📦 Log Shipment", width="stretch")
 
     if submitted:
         o_lat, o_lon = HUBS[origin]
