@@ -1,0 +1,15 @@
+name: Verify freight dashboard
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install duckdb
+      - run: python -m unittest -v
+      - run: node --check web/app.js

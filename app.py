@@ -1,6 +1,9 @@
 """Explore generated freight records and book shipments in a local DuckDB database."""
 from pathlib import Path
 import os
+from dotenv import load_dotenv
+from uuid import uuid4
+from portfolio import render_portfolio
 import io
 from datetime import datetime, timedelta
 
@@ -10,7 +13,7 @@ import streamlit as st
 import plotly.express as px
 import folium
 from streamlit_folium import st_folium
-from dotenv import load_dotenv
+
 
 # geopy is optional at runtime - only needed if a user types a custom destination
 try:
@@ -22,13 +25,13 @@ except Exception:
 
 import duckdb
 
-load_dotenv()
+
 
 # =============================================================================
 # CONFIG FLAGS - flip these on when you're ready
 # =============================================================================
+load_dotenv()
 ENABLE_AUTH = False                 # set True once you configure streamlit-authenticator credentials below
-PERSISTENCE_BACKEND = "duckdb"      # "duckdb" (local file, zero-config) or "postgres" (needs .env credentials)
 DUCKDB_PATH = str(Path(__file__).resolve().with_name("freight_ops.duckdb"))
 
 st.set_page_config(
@@ -129,17 +132,6 @@ def get_duckdb_connection():
     return con
 
 
-def get_postgres_engine():
-    """Optional alternative backend. Requires DATABASE_URL in your .env, e.g.
-    DATABASE_URL=postgresql+psycopg2://user:password@host:5432/dbname
-    """
-    from sqlalchemy import create_engine
-    db_url = os.getenv("DATABASE_URL")
-    if not db_url:
-        raise RuntimeError("Set DATABASE_URL in your .env to use the postgres backend.")
-    return create_engine(db_url)
-
-
 def seed_sample_data(con, n=60, seed=42):
     """Populate the table with synthetic historical shipments on first run."""
     existing = con.execute("SELECT COUNT(*) FROM shipments").fetchone()[0]
@@ -185,6 +177,11 @@ def insert_shipment(con, record: dict):
     df = pd.DataFrame([record])
     con.execute("INSERT INTO shipments SELECT * FROM df")
 
+
+workspace = st.sidebar.radio("Workspace", ["2023 portfolio", "Booking sandbox"])
+if workspace == "2023 portfolio":
+    render_portfolio()
+    st.stop()
 
 con = get_duckdb_connection()
 seed_sample_data(con)
@@ -239,7 +236,7 @@ if page == "🎯 Problem Statement & Strategy":
 # PAGE: EXECUTIVE DASHBOARD
 # =============================================================================
 elif page == "📊 Executive Dashboard":
-    st.title("📊 Executive Operational KPIs")
+    st.title("📊 Booking overview")
 
     if df.empty:
         st.warning("No shipments match the current filters.")
@@ -247,17 +244,17 @@ elif page == "📊 Executive Dashboard":
         total_spend = df["cost"].sum()
         volume = len(df)
         avg_transit = df["transit_days"].mean()
-        avg_cost_mile = (df["cost"] / df["distance_miles"]).mean()
+        avg_cost_mile = total_spend / df["distance_miles"].sum() if df["distance_miles"].sum() else None
         total_weight = df["payload_weight_tons"].sum()
         fulfillment_rate = (df["status"] == "Delivered").mean() * 100
 
         m1, m2, m3, m4, m5, m6 = st.columns(6)
         m1.metric("Total Spend", f"${total_spend:,.0f}")
         m2.metric("Shipment Volume", f"{volume:,}")
-        m3.metric("Avg Transit Speed", f"{avg_transit:.1f} days")
-        m4.metric("Avg Cost / Mile", f"${avg_cost_mile:.2f}")
+        m3.metric("Mean transit", f"{avg_transit:.1f} days")
+        m4.metric("Avg Cost / Mile", f"${avg_cost_mile:.2f}" if avg_cost_mile is not None else "—")
         m5.metric("Total Freight Weight", f"{total_weight:,.1f} tons")
-        m6.metric("Fulfillment Rate", f"{fulfillment_rate:.1f}%")
+        m6.metric("Delivered share", f"{fulfillment_rate:.1f}%")
 
         st.markdown("---")
 
@@ -349,12 +346,12 @@ elif page == "🌍 Geographic View":
             ).add_to(m)
 
         # Destinations - bubble size = volume, color = avg cost
-        dest_agg = df.groupby("destination", as_index=False).agg(
+        dest_agg = df.groupby(["destination", "dest_lat", "dest_lon"], as_index=False).agg(
             volume=("cost", "size"), avg_cost=("cost", "mean")
         )
         max_cost = dest_agg["avg_cost"].max() if not dest_agg.empty else 1
         for _, row in dest_agg.iterrows():
-            lat, lon = DESTINATIONS.get(row["destination"], (None, None))
+            lat, lon = row["dest_lat"], row["dest_lon"]
             if lat is None:
                 continue
             intensity = row["avg_cost"] / max_cost if max_cost else 0
@@ -382,7 +379,7 @@ elif page == "🌍 Geographic View":
 # PAGE: BOOK NEW SHIPMENT
 # =============================================================================
 elif page == "🛫 Book New Shipment":
-    st.title("🛫 Real-Time Dynamic Booking Engine")
+    st.title("🛫 Book a shipment")
     st.caption("Log a new shipment — dashboard KPIs, charts, and the map update immediately, no refresh needed.")
 
     with st.form("booking_form", clear_on_submit=True):
@@ -392,7 +389,7 @@ elif page == "🛫 Book New Shipment":
             carrier = st.selectbox("Carrier", CARRIERS)
         with c2:
             dest_choice = st.selectbox("Destination", list(DESTINATIONS.keys()) + ["Other (type below)"])
-            custom_dest = st.text_input("Custom destination (city, country)", disabled=(dest_choice != "Other (type below)"))
+            custom_dest = st.text_input("City, country for Other (sent to Nominatim on submit)").strip()
         with c3:
             status = st.selectbox("Status", list(STATUS_COLORS.keys()))
             transit_days = st.number_input("Estimated Transit (Days)", min_value=0.5, max_value=30.0, value=3.0, step=0.5)
@@ -410,7 +407,10 @@ elif page == "🛫 Book New Shipment":
     if submitted:
         o_lat, o_lon = HUBS[origin]
 
-        if dest_choice == "Other (type below)" and custom_dest:
+        if dest_choice == "Other (type below)":
+            if not custom_dest or any(c in custom_dest for c in "<>`$\\"):
+                st.warning("Enter a valid city and country for Other.")
+                st.stop()
             dest_name = custom_dest
             d_lat, d_lon = None, None
             if GEOPY_AVAILABLE:
@@ -420,9 +420,10 @@ elif page == "🛫 Book New Shipment":
                     if loc:
                         d_lat, d_lon = loc.latitude, loc.longitude
                 except Exception:
-                    st.warning("Geocoding failed (no network or lookup issue) — plotting skipped for this destination.")
+                    st.warning("The geocoder is unavailable.")
             if d_lat is None:
-                d_lat, d_lon = o_lat, o_lon  # fallback so the record still saves
+                st.warning("Could not locate this destination. Choose a listed city or retry with geopy installed.")
+                st.stop()
             dest_country = custom_dest.split(",")[-1].strip() if "," in custom_dest else "Unknown"
         else:
             dest_name = dest_choice
@@ -434,10 +435,15 @@ elif page == "🛫 Book New Shipment":
         elif GEOPY_AVAILABLE and d_lat is not None:
             distance = geodesic((o_lat, o_lon), (d_lat, d_lon)).miles
         else:
-            distance = 1000.0  # safe fallback
+            st.warning("Enter a distance or install geopy to calculate it.")
+            st.stop()
+
+        if round(distance, 1) <= 0:
+            st.warning("Enter a positive travel distance.")
+            st.stop()
 
         record = {
-            "shipment_id": f"SHP-{int(datetime.now().timestamp())}",
+            "shipment_id": f"SHP-{uuid4().hex}",
             "booking_date": datetime.now(),
             "origin": origin,
             "destination": dest_name,

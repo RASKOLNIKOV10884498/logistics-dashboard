@@ -5,9 +5,7 @@ numpy
 duckdb
 folium
 streamlit-folium
-python-dotenv
 openpyxl
 geopy
 streamlit-authenticator
-sqlalchemy
-psycopg2-binary
+python-dotenv

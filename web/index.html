@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Compare carrier delays, freight costs and data quality for 2,000 sample shipments in 2023.">
+<title>Freight Operations | Network performance</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="wrap row">
+<svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="#305ff1"/><path d="M8 11h21l-4 5H8zm0 8h15l-4 5H8zm0 8h9l-4 4H8z" fill="white"/></svg>
+<strong>Freight Operations</strong><span class="stamp">2023 sample</span><a class="right" href="https://github.com/RASKOLNIKOV10884498/logistics-dashboard">GitHub ↗</a>
+</div></header>
+<main class="wrap">
+<div class="row intro"><div><h1 id="title">Network overview</h1><p>January – December 2023 &nbsp; / &nbsp; USD &nbsp; / &nbsp; Shipment date</p></div>
+<button class="primary right" id="export"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Export CSV</button></div>
+<nav aria-label="Report pages"><button>Overview</button><button>Carriers</button><button>Routes</button><button>Data quality</button><button>Shipments</button></nav>
+<section id="filters" aria-label="Global filters"></section>
+<div id="content"></div>
+<details><summary>How to read the metrics</summary>
+<p>Costs use USD as a display assumption. Recorded spend includes only shipments with a cost. Cost per mile divides that spend by miles on the same shipments. Each shipment contributes once to its recorded status. The delayed share is the number marked Delayed divided by all shipments in the selection.</p>
+<p>Dates can disagree with status and recorded transit. No promised delivery date is available, so this sample cannot measure on-time delivery or contract compliance. Origin codes come from the warehouse field. Monthly summaries use shipment date.</p>
+<a href="https://github.com/RASKOLNIKOV10884498/logistics-dashboard/blob/main/logistics_shipments_dataset.csv">View source CSV ↗</a></details>
+<footer class="row">Freight Operations · Sample portfolio <a class="right" href="https://github.com/RASKOLNIKOV10884498">Anthony Nartey ↗</a></footer>
+</main>
+<script>/*CODE*/</script>
+</body></html>
