@@ -30,3 +30,5 @@ python -m streamlit run app.py
 GitHub Pages serves [the generated report](docs/index.html) from `main/docs`. Change [web](web/) or the CSV, rebuild and commit the output. The report also opens offline.
 
 Streamlit opens the same sample. **Booking sandbox** seeds 60 generated shipments in a separate local DuckDB file and saves subsequent bookings there. Use fictional details. Login is disabled. Map tiles and custom destination searches require network access. Custom searches go to Nominatim.
+
+[Run the dashboard accessibility and keyboard checks](.github/browser/README.md)
